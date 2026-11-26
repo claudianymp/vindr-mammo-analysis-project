@@ -1,0 +1,14 @@
+torch>=2.1.0
+torchvision>=0.16.0
+transformers>=4.38.0
+ultralytics>=8.3.200
+torchmetrics>=1.3.0
+pycocotools>=2.0.7
+PyYAML>=6.0
+pandas>=2.0.0
+Pillow>=10.0.0
+scipy>=1.11.0
+pydicom>=2.4.0
+ensemble-boxes>=1.0.9
+accelerate>=0.26.0
+timm>=0.9.0
