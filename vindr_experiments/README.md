@@ -78,7 +78,7 @@ PYTORCH_CUDA_ALLOC_CONF=expandable_segments:True python train_detr_mammo.py \
 
 ### C) Faster R-CNN
 ```bash
-PYTORCH_CUDA_ALLOC_CONF=expandable_segments:True  python train_faster_rcnn_mammo.py  \
+python train_faster_rcnn_mammo.py  \
   --img-dir data/vindr-mammo/images_png  \
   --csv-path data/vindr-mammo/finding_annotations.csv  \
   --img-size 1024  \
@@ -89,7 +89,7 @@ PYTORCH_CUDA_ALLOC_CONF=expandable_segments:True  python train_faster_rcnn_mammo
 
 ### D) OA-MIL
 ```bash
-  python train_oamil_mammo.py  \
+PYTORCH_CUDA_ALLOC_CONF=expandable_segments:True python train_oamil_mammo.py  \
   --img-dir data/vindr-mammo/images_png  \
   --csv-path data/vindr-mammo/finding_annotations.csv  \
   --img-size 1024  \
