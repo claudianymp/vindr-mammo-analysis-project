@@ -1,4 +1,4 @@
-# Benchmark: YOLO26, DETR, Faster R-CNN e OA-MIL — VinDr-Mammo
+# Benchmark: YOLO11, YOLO26, DETR, Faster R-CNN e OA-MIL — VinDr-Mammo
 
 Este pacote reúne a implementação modular e unificada de 4 famílias de modelos aplicados aos datasets médicos **VinDr-Mammo**:
 
@@ -63,27 +63,27 @@ python train_yolo_mammo.py \
   --csv-path data/vindr-mammo/finding_annotations.csv \
   --img-size 1024 \
   --batch-size 4 \
-  --epochs 80
+  --epochs 150
 ```
 
 ### B) DETR
 ```bash
-  python train_detr_mammo.py \
+PYTORCH_CUDA_ALLOC_CONF=expandable_segments:True python train_detr_mammo.py \
   --img-dir data/vindr-mammo/images_png \
   --csv-path data/vindr-mammo/finding_annotations.csv \
   --img-size 1024 \
   --batch-size 4 \
-  --epochs 200
+  --epochs 300
 ```
 
 ### C) Faster R-CNN
 ```bash
-  python train_faster_rcnn_mammo.py  \
+PYTORCH_CUDA_ALLOC_CONF=expandable_segments:True  python train_faster_rcnn_mammo.py  \
   --img-dir data/vindr-mammo/images_png  \
   --csv-path data/vindr-mammo/finding_annotations.csv  \
-  --img-size 1014  \
+  --img-size 1024  \
   --batch-size 4  \
-  --epochs 40
+  --epochs 100
 
 ```
 
@@ -94,7 +94,7 @@ python train_yolo_mammo.py \
   --csv-path data/vindr-mammo/finding_annotations.csv  \
   --img-size 1024  \
   --batch-size 4  \
-  --epochs 40
+  --epochs 100
 
 ```
 
