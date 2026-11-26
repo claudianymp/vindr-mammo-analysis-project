@@ -100,7 +100,7 @@ PYTORCH_CUDA_ALLOC_CONF=expandable_segments:True python train_oamil_mammo.py  \
 
 ---
 
-## 4. Avaliação Unificada (mAP@0.50)
+## 4. Avaliação Unificada
 
 O script `eval_detection.py` avalia qualquer checkpoint (`yolo`, `detr`, `faster_rcnn` ou `oamil`) usando exatamente o mesmo protocolo de Ground Truth e `MeanAveragePrecision(iou_thresholds=[0.5])`:
 
