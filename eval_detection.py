@@ -4,7 +4,7 @@ import time
 import cv2
 import numpy as np
 import torch
-from torch.utils.data import DataLoader
+from torch.utils.data import DataLoader, Subset
 from transformers import DetrForObjectDetection
 from torchmetrics.detection.mean_ap import MeanAveragePrecision
 from torchvision.ops import box_iou
@@ -59,6 +59,11 @@ def parse_args():
     )
     parser.add_argument("--batch-size", type=int, default=4)
     parser.add_argument("--num-workers", type=int, default=4)
+    parser.add_argument(
+        "--keep-unlabeled",
+        action="store_true",
+        help="Se ativado, mantém imagens sem marcação válida durante a avaliação",
+    )
     parser.add_argument("--score-thresh", type=float, default=0.05, help="Limiar mínimo de confiança")
     parser.add_argument(
         "--iou-thresh",
@@ -83,6 +88,44 @@ def parse_args():
         help="Imprime até 5 predições lado a lado com até 5 anotações GT da mesma imagem para diagnóstico",
     )
     return parser.parse_args()
+
+
+def has_valid_gt_boxes(target):
+    """Retorna True se o target possuir ao menos uma caixa [xmin, ymin, xmax, ymax] válida."""
+    if not isinstance(target, dict):
+        return False
+    boxes = target.get("boxes", None)
+    if boxes is None or not torch.is_tensor(boxes) or boxes.numel() == 0:
+        return False
+    boxes_f = boxes.float()
+    if boxes_f.ndim != 2 or boxes_f.size(-1) != 4:
+        return False
+    xmin, ymin, xmax, ymax = boxes_f.unbind(-1)
+    valid = torch.isfinite(boxes_f).all(dim=-1) & (xmax > xmin) & (ymax > ymin)
+    return bool(valid.any().item())
+
+
+def filter_annotated_dataset(dataset, split_name=""):
+    """Remove amostras sem marcação válida do dataset de avaliação."""
+    valid_indices = []
+    skipped = 0
+
+    for idx in range(len(dataset)):
+        sample = dataset[idx]
+        if sample is None or len(sample) < 2:
+            skipped += 1
+            continue
+        _, target = sample[0], sample[1]
+        if has_valid_gt_boxes(target):
+            valid_indices.append(idx)
+        else:
+            skipped += 1
+
+    print(
+        f"[Filtro {split_name}] Avaliadas com marcação: {len(valid_indices)} | "
+        f"Removidas (sem marcação): {skipped} | Total original: {len(dataset)}"
+    )
+    return Subset(dataset, valid_indices)
 
 
 def count_parameters_millions(model_or_yolo, model_type):
@@ -327,12 +370,17 @@ def evaluate():
     if args.dataset == "mammo":
         classes = MAMMO_CLASSES
         img_size = args.img_size or 1024
-        gt_dataset = VinDrMammoDataset(
+        raw_dataset = VinDrMammoDataset(
             img_dir=args.img_dir,
             csv_path=args.csv_path,
             split=args.split,
             mode="faster_rcnn",
             img_size=img_size,
+        )
+        gt_dataset = (
+            raw_dataset
+            if args.keep_unlabeled
+            else filter_annotated_dataset(raw_dataset, split_name=args.split)
         )
     else:
         raise ValueError(f"Dataset desconhecido: {args.dataset}")
