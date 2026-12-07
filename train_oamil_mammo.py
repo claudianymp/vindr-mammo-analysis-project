@@ -11,7 +11,43 @@ import torch
 import torch.nn.functional as F
 from torch.utils.data import DataLoader, Subset
 from datasets.vindr_mammo import VinDrMammoDataset, MAMMO_CLASSES
-from models.oamil_net import OAMILNet, oamil_loss
+from models.oamil_net import OAMILNet
+
+
+def oamil_loss(
+    bag_logits,
+    inst_logits=None,
+    att_scores=None,
+    bag_labels=None,
+    inst_weight=0.4,
+    attn_weight=0.05,
+    top_k_ratio=0.02,
+):
+    """Loss multi-label para OAMILNet: BCE no bag + top-k nas instâncias + entropia da atenção."""
+    targets = bag_labels.float()
+    loss_bag = F.binary_cross_entropy_with_logits(bag_logits.float(), targets)
+
+    loss_inst = torch.zeros((), device=bag_logits.device, dtype=torch.float32)
+    if inst_logits is not None and inst_weight > 0.0:
+        _, n_inst, _ = inst_logits.shape
+        k = max(1, int(round(n_inst * top_k_ratio)))
+        top_inst_logits, _ = torch.topk(inst_logits.float(), k=k, dim=1)
+        loss_inst = F.binary_cross_entropy_with_logits(top_inst_logits.mean(dim=1), targets)
+
+    loss_attn = torch.zeros((), device=bag_logits.device, dtype=torch.float32)
+    if att_scores is not None and attn_weight > 0.0:
+        att = att_scores.float().clamp(min=1e-6)
+        att_norm = att / att.sum(dim=1, keepdim=True).clamp(min=1e-6)
+        loss_attn = -(att_norm * torch.log(att_norm)).sum(dim=1).mean()
+
+    total_loss = loss_bag + inst_weight * loss_inst + attn_weight * loss_attn
+    metrics = {
+        "loss": total_loss.detach(),
+        "loss_bag": loss_bag.detach(),
+        "loss_inst": loss_inst.detach(),
+        "loss_attn": loss_attn.detach(),
+    }
+    return total_loss, metrics
 
 
 def parse_args():
@@ -21,8 +57,8 @@ def parse_args():
     parser.add_argument("--img-size", type=int, default=1024)
     parser.add_argument("--batch-size", type=int, default=4)
     parser.add_argument("--epochs", type=int, default=300)
-    parser.add_argument("--lr", type=float, default=0.01)
-    parser.add_argument("--backbone-lr", type=float, default=1e-3)
+    parser.add_argument("--lr", type=float, default=0.001)
+    parser.add_argument("--backbone-lr", type=float, default=0.0001)
     parser.add_argument("--warmup-epochs", type=int, default=3)
     parser.add_argument("--inst-weight", type=float, default=0.4)
     parser.add_argument("--attn-weight", type=float, default=0.05)
