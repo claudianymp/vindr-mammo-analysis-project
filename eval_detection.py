@@ -529,7 +529,7 @@ def evaluate():
             if use_cuda:
                 torch.cuda.synchronize()
             t_start = time.perf_counter()
-            bag_logits, _, att_scores = model(pixel_values)
+            bag_logits, _, att_scores, _ = model(pixel_values)
             if use_cuda:
                 torch.cuda.synchronize()
             total_inference_time_sec += time.perf_counter() - t_start
